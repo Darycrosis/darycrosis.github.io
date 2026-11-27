@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Signer mon contrat – Les Vibrations du Soi</title>
+<title>Les Vibrations du Soi – Contrat – Signature</title>
+<meta property="og:title" content="Les Vibrations du Soi – Contrat – Signature"><meta property="og:description" content="Lis et signe ton contrat d'accompagnement en ligne."><meta property="og:site_name" content="Les Vibrations du Soi">
 <style>
 body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;color:#222}
 h1{font-size:1.3rem} canvas{border:1px dashed #888;border-radius:8px;width:100%;height:140px;touch-action:none;background:#fff}
@@ -51,7 +52,7 @@ document.getElementById('go').onclick=async()=>{
     SIG.forEach(s=>[`Signé électroniquement`,`par ${NOM}`,`le ${when}`].forEach((t,i)=>pages[s.p].drawText(t,{x:s.tx,y:s.ty-i*8,size:6.5,font})));
     const bytes=await doc.save();
     const blob=new Blob([bytes],{type:'application/pdf'});
-    if(SUPA_URL){const r=await fetch(`${SUPA_URL}/storage/v1/object/contrats/${encodeURIComponent(NOM)}-${Date.now()}.pdf`,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/pdf'},body:blob});if(!r.ok)throw new Error('envoi '+r.status)}
+    if(SUPA_URL){const r=await fetch(`${SUPA_URL}/storage/v1/object/contrats/${NOM.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-')}-${Date.now()}.pdf`,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/pdf'},body:blob});if(!r.ok)throw new Error('envoi '+r.status)}
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Contrat signé – ${NOM}.pdf`;a.click();
     msg.textContent="✅ Contrat signé. Une copie PDF vient d'être téléchargée ; Alex a reçu l'original.";
   }catch(e){msg.textContent="Erreur : "+e.message+". Réessaie ou préviens Alex."}
