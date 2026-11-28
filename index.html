@@ -23,7 +23,7 @@ const SUPA_URL="https://bqmyrmsgcbuszyndnwcb.supabase.co",SUPA_KEY="eyJhbGciOiJI
 // Lien reçu par e-mail : #u=<URL signée du PDF>&n=<nom>. Le fragment n'est jamais envoyé à GitHub.
 const H=new URLSearchParams(location.hash.slice(1));let PDF_URL=H.get('u'),NOM=H.get('n')||'élève';
 // Lien court #c=<code> : l'URL signée du contrat est retrouvée dans la base (fonction get_lien, sans lecture directe de la table).
-const ready=(async()=>{const c=H.get('c');if(c){try{const r=await fetch(SUPA_URL+'/rest/v1/rpc/get_lien',{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({c})});const[l]=await r.json();if(l){PDF_URL=l.url;NOM=l.nom}}catch(e){}}
+const ready=(async()=>{const hh=location.hash.slice(1),c=H.get('c')||(/^[A-Za-z0-9]{3,16}$/.test(hh)?hh:null);if(c){try{const r=await fetch(SUPA_URL+'/rest/v1/rpc/get_lien',{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({c})});const[l]=await r.json();if(l){PDF_URL=l.url;NOM=l.nom}}catch(e){}}
 document.getElementById('t').textContent+=' – '+NOM;
 if(PDF_URL)document.getElementById('lire').href=PDF_URL;else document.getElementById('msg').textContent="Lien incomplet ou expiré : demande-le à nouveau à Alex."})();
 const pad={};
