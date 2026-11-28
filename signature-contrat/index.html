@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les Vibrations du Soi – Contrat – Signature</title>
+<meta property="og:title" content="Les Vibrations du Soi – Contrat – Signature"><meta property="og:description" content="Lis et signe ton contrat d'accompagnement en ligne."><meta property="og:site_name" content="Les Vibrations du Soi">
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px;color:#222}
+h1{font-size:1.3rem} canvas{border:1px dashed #888;border-radius:8px;width:100%;height:140px;touch-action:none;background:#fff}
+canvas.ini{height:90px} button{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid #444;background:#fff;margin:4px 0}
+button.go{background:#222;color:#fff;width:100%;padding:14px} .m{font-size:.9rem;color:#666} #msg{margin-top:12px;font-weight:600}
+</style></head><body>
+<h1 id="t">Contrat d'accompagnement</h1>
+<p>1. <a id="lire" target="_blank">Ouvrir et lire le contrat (PDF)</a></p>
+<p>2. Dessine tes <b>initiales</b> (elles seront apposées en bas de chaque page) :</p>
+<canvas id="ini" class="ini"></canvas><button type="button" data-c="ini">Effacer</button>
+<p>3. Dessine ta <b>signature</b> (doigt ou souris) :</p>
+<canvas id="sig"></canvas><button type="button" data-c="sig">Effacer</button>
+<p><label><input type="checkbox" id="ok"> J'ai lu le contrat et je l'accepte, y compris le mandat de domiciliation SEPA. Une signature électronique a la même valeur qu'une signature manuscrite (art. 13).</label></p>
+<button class="go" id="go">Signer le contrat</button>
+<p id="msg"></p><p class="m">L'heure de signature est inscrite sur le contrat comme preuve.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script>
+const SUPA_URL="https://bqmyrmsgcbuszyndnwcb.supabase.co",SUPA_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxbXlybXNnY2J1c3p5bmRud2NiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4ODU2MDksImV4cCI6MjEwNzQ2MTYwOX0.dUtKLQDJmt9mXsjIbwFY9nl7u0rJeGT4ZXajmWzFSZk"; // clé anon : publique par conception
+// Lien reçu par e-mail : #u=<URL signée du PDF>&n=<nom>. Le fragment n'est jamais envoyé à GitHub.
+const H=new URLSearchParams(location.hash.slice(1));let PDF_URL=H.get('u'),NOM=H.get('n')||'élève';
+// Lien court #c=<code> : l'URL signée du contrat est retrouvée dans la base (fonction get_lien, sans lecture directe de la table).
+const ready=(async()=>{const hh=location.hash.slice(1),c=H.get('c')||(/^[A-Za-z0-9]{3,16}$/.test(hh)?hh:null);if(c){try{const r=await fetch(SUPA_URL+'/rest/v1/rpc/get_lien',{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({c})});const[l]=await r.json();if(l){PDF_URL=l.url;NOM=l.nom}}catch(e){}}
+document.getElementById('t').textContent+=' – '+NOM;
+if(PDF_URL)document.getElementById('lire').href=PDF_URL;else document.getElementById('msg').textContent="Lien incomplet ou expiré : demande-le à nouveau à Alex."})();
+const pad={};
+for(const id of ['ini','sig']){
+  const c=document.getElementById(id),x=c.getContext('2d');
+  c.width=600;c.height=id=='ini'?190:280;x.lineWidth=5;x.lineCap='round';x.lineJoin='round';
+  let d=false;const p=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+  c.onpointerdown=e=>{d=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...p(e));pad[id]=true};
+  c.onpointermove=e=>{if(d){x.lineTo(...p(e));x.stroke()}};
+  c.onpointerup=()=>d=false;
+  document.querySelector(`[data-c=${id}]`).onclick=()=>{x.clearRect(0,0,c.width,c.height);pad[id]=false};
+}
+// Emplacements (points PDF, origine en bas à gauche), mesurés sur le contrat.
+const INI={x:146,y:42,w:50,h:20}, SIG=[{p:2,x:292,y:250,w:118,h:26,tx:428,ty:258},{p:3,x:150,y:521,w:118,h:26,tx:275,ty:531}];
+const fit=(img,b)=>{const s=Math.min(b.w/img.width,b.h/img.height);return{x:b.x,y:b.y,width:img.width*s,height:img.height*s}};
+document.getElementById('go').onclick=async()=>{
+  const msg=document.getElementById('msg');await ready;
+  if(!PDF_URL||!pad.ini||!pad.sig||!document.getElementById('ok').checked){msg.textContent="Merci de dessiner initiales et signature, puis de cocher la case.";return}
+  msg.textContent="Signature en cours…";
+  try{
+    const r0=await fetch(PDF_URL);if(!r0.ok)throw new Error('contrat introuvable ou lien expiré');const doc=await PDFLib.PDFDocument.load(await r0.arrayBuffer()),pages=doc.getPages();
+    const ini=await doc.embedPng(document.getElementById('ini').toDataURL()),sig=await doc.embedPng(document.getElementById('sig').toDataURL());
+    pages.forEach(p=>p.drawImage(ini,fit(ini,INI)));
+    SIG.forEach(s=>pages[s.p].drawImage(sig,fit(sig,s)));
+    const font=await doc.embedFont(PDFLib.StandardFonts.Helvetica),when=new Date().toLocaleString('fr-BE');
+    SIG.forEach(s=>[`Signé électroniquement`,`par ${NOM}`,`le ${when}`].forEach((t,i)=>pages[s.p].drawText(t,{x:s.tx,y:s.ty-i*8,size:6.5,font})));
+    const bytes=await doc.save();
+    const blob=new Blob([bytes],{type:'application/pdf'});
+    if(SUPA_URL){const r=await fetch(`${SUPA_URL}/storage/v1/object/contrats/${NOM.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]+/g,'-')}-${Date.now()}.pdf`,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY,'Content-Type':'application/pdf'},body:blob});if(!r.ok)throw new Error('envoi '+r.status)}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`Contrat signé – ${NOM}.pdf`;a.click();
+    msg.textContent="✅ Contrat signé. Une copie PDF vient d'être téléchargée ; Alex a reçu l'original.";
+  }catch(e){msg.textContent="Erreur : "+e.message+". Réessaie ou préviens Alex."}
+};
+</script></body></html>
